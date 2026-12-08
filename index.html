@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rank Path</title>
+<style>
+:root{--bg:#fffde7;--card:#fff;--text:#1d1b20;--muted:#625b71;--accent:#6a1b9a;--line:#d9d2e3;--ok:#2e7d32;--okbg:#e6f4e7;--bad:#c62828;--badbg:#fdeaea;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#16121c;--card:#221c2b;--text:#f1ecf7;--muted:#b6aec4;--accent:#c58bf2;--line:#3a3147;--ok:#7fd68a;--okbg:#1d3322;--bad:#ff8a8a;--badbg:#3a1f22}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#16121c;--card:#221c2b;--text:#f1ecf7;--muted:#b6aec4;--accent:#c58bf2;--line:#3a3147;--ok:#7fd68a;--okbg:#1d3322;--bad:#ff8a8a;--badbg:#3a1f22}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans Malayalam",sans-serif;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:16px}
+h1{color:var(--accent);text-align:center;font-size:1.6rem;margin:8px 0 4px}
+.sub{text-align:center;color:var(--muted);margin:0 0 12px}
+.demo{background:var(--badbg);color:var(--bad);border-radius:10px;padding:8px 12px;font-size:.85rem;margin-bottom:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+label{display:block;font-size:.85rem;color:var(--muted);margin:8px 0 4px}
+select{width:100%;font-size:1rem;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+button{font-size:1rem;border:0;border-radius:10px;padding:12px 20px;background:var(--accent);color:var(--bg);font-weight:600;width:100%;margin-top:14px}
+.opt{display:block;text-align:left;width:100%;margin:8px 0 0;background:var(--card);color:var(--text);border:1.5px solid var(--line);font-weight:400}
+.opt.ok{border-color:var(--ok);background:var(--okbg)}
+.opt.bad{border-color:var(--bad);background:var(--badbg)}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:8px 0 14px}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.q{font-size:1.1rem;font-weight:600}
+.score{font-size:2.4rem;text-align:center;color:var(--accent);font-weight:700;margin:8px 0}
+.hide{display:none}
+.foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:16px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Rank Path</h1>
+<p class="sub">മുൻ വർഷ ചോദ്യങ്ങൾ ചെയ്ത് പഠിക്കാം</p>
+<div class="demo">ഇവ സാമ്പിൾ ചോദ്യങ്ങളാണ്. യഥാർത്ഥ PSC ചോദ്യങ്ങൾ കോഡിലെ <b>Q</b> ലിസ്റ്റിൽ ചേർക്കുക.</div>
+
+<div id="setup" class="card">
+<label for="year">വർഷം</label><select id="year"></select>
+<label for="subject">വിഷയം</label><select id="subject"></select>
+<button onclick="start()">Start Practice</button>
+</div>
+
+<div id="quiz" class="card hide">
+<div class="meta"><span id="count"></span><span id="sc"></span></div>
+<div class="bar"><i id="prog" style="width:0"></i></div>
+<div class="q" id="qtext"></div>
+<div id="opts"></div>
+<button id="next" class="hide" onclick="next()">Next</button>
+</div>
+
+<div id="result" class="card hide">
+<div class="score" id="final"></div>
+<p id="msg" style="text-align:center"></p>
+<button onclick="restart()">വീണ്ടും ചെയ്യാം</button>
+</div>
+
+<p class="foot">Made by Hashil · ഇത് PSC-യുടെ ഔദ്യോഗിക സൈറ്റല്ല, പഠിക്കാനുള്ള practice സൈറ്റാണ്</p>
+</div>
+<script>
+// ഇവിടെ നിങ്ങളുടെ ചോദ്യങ്ങൾ ചേർക്കുക: y=വർഷം, s=വിഷയം, o=ഓപ്ഷനുകൾ, a=ശരിയുത്തരത്തിന്റെ നമ്പർ (0 മുതൽ)
+var Q=[
+{y:2026,s:"GK",q:"കേരളത്തിന്റെ തലസ്ഥാനം ഏത്?",o:["കൊച്ചി","തിരുവനന്തപുരം","കോഴിക്കോട്","തൃശ്ശൂർ"],a:1},
+{y:2026,s:"GK",q:"ഇന്ത്യയുടെ ആദ്യ പ്രധാനമന്ത്രി ആര്?",o:["സർദാർ പട്ടേൽ","ഡോ. രാജേന്ദ്ര പ്രസാദ്","ജവഹർലാൽ നെഹ്റു","ലാൽ ബഹാദൂർ ശാസ്ത്രി"],a:2},
+{y:2025,s:"GK",q:"ഇന്ത്യൻ ഭരണഘടന നിലവിൽ വന്നത് എന്ന്?",o:["1947 ഓഗസ്റ്റ് 15","1950 ജനുവരി 26","1949 നവംബർ 26","1952 ജനുവരി 26"],a:1},
+{y:2025,s:"GK",q:"കേരളത്തിലെ ഏറ്റവും നീളം കൂടിയ നദി ഏത്?",o:["ഭാരതപ്പുഴ","പമ്പ","പെരിയാർ","ചാലിയാർ"],a:2},
+{y:2024,s:"Malayalam",q:"'ചെമ്മീൻ' എന്ന നോവൽ എഴുതിയത് ആര്?",o:["വൈക്കം മുഹമ്മദ് ബഷീർ","തകഴി ശിവശങ്കരപ്പിള്ള","എം.ടി. വാസുദേവൻ നായർ","എസ്.കെ. പൊറ്റെക്കാട്ട്"],a:1},
+{y:2024,s:"Malayalam",q:"'സൂര്യൻ' എന്നതിന്റെ പര്യായപദം ഏത്?",o:["അംബരം","ഭാനു","ജലധി","പവനൻ"],a:1},
+{y:2023,s:"Maths",q:"200-ന്റെ 15% എത്ര?",o:["20","25","30","35"],a:2},
+{y:2023,s:"Maths",q:"12 x 8 എത്ര?",o:["86","96","106","98"],a:1},
+{y:2022,s:"English",q:"Choose the synonym of RAPID.",o:["Slow","Quick","Weak","Quiet"],a:1},
+{y:2022,s:"GK",q:"ഇന്ത്യയുടെ ദേശീയ മൃഗം ഏത്?",o:["സിംഹം","ആന","കടുവ","പുള്ളിപ്പുലി"],a:2}
+];
+var list=[],i=0,score=0,done=false;
+function $(id){return document.getElementById(id)}
+function fill(id,vals,all){var s=$(id);s.innerHTML="";var a=document.createElement("option");a.value="all";a.textContent=all;s.appendChild(a);vals.forEach(function(v){var o=document.createElement("option");o.value=v;o.textContent=v;s.appendChild(o)})}
+var years=[],subs=[];
+Q.forEach(function(x){if(years.indexOf(x.y)<0)years.push(x.y);if(subs.indexOf(x.s)<0)subs.push(x.s)});
+years.sort(function(a,b){return b-a});
+fill("year",years,"എല്ലാ വർഷവും");fill("subject",subs,"എല്ലാ വിഷയവും");
+function start(){
+ var y=$("year").value,s=$("subject").value;
+ list=Q.filter(function(x){return (y=="all"||x.y==y)&&(s=="all"||x.s==s)});
+ if(!list.length){alert("ഈ തിരഞ്ഞെടുപ്പിൽ ചോദ്യങ്ങൾ ഇല്ല");return}
+ i=0;score=0;$("setup").classList.add("hide");$("result").classList.add("hide");$("quiz").classList.remove("hide");show();
+}
+function show(){
+ done=false;var x=list[i];
+ $("count").textContent="ചോദ്യം "+(i+1)+" / "+list.length+" · "+x.y+" · "+x.s;
+ $("sc").textContent="സ്കോർ: "+score;
+ $("prog").style.width=(i/list.length*100)+"%";
+ $("qtext").textContent=x.q;$("next").classList.add("hide");
+ var box=$("opts");box.innerHTML="";
+ x.o.forEach(function(t,k){var b=document.createElement("button");b.className="opt";b.textContent=t;b.onclick=function(){pick(k,b)};box.appendChild(b)});
+}
+function pick(k,btn){
+ if(done)return;done=true;var x=list[i],bs=$("opts").children;
+ if(k==x.a){score++;btn.classList.add("ok")}else{btn.classList.add("bad");bs[x.a].classList.add("ok")}
+ $("sc").textContent="സ്കോർ: "+score;
+ $("next").textContent=(i==list.length-1)?"ഫലം കാണുക":"Next";$("next").classList.remove("hide");
+}
+function next(){
+ i++;
+ if(i<list.length){show();return}
+ $("quiz").classList.add("hide");$("result").classList.remove("hide");
+ var p=Math.round(score/list.length*100);
+ $("final").textContent=score+" / "+list.length+" ("+p+"%)";
+ $("msg").textContent=p>=75?"മികച്ചത്! ഇങ്ങനെ തുടരൂ 👏":p>=40?"നല്ല ശ്രമം, ഒന്നുകൂടി പരിശീലിക്കാം 💪":"പഠിച്ച് വീണ്ടും ശ്രമിക്കാം, തീർച്ചയായും മെച്ചപ്പെടും 😊";
+}
+function restart(){$("result").classList.add("hide");$("setup").classList.remove("hide")}
+</script>
+</body>
+</html>
