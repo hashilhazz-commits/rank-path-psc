@@ -30,6 +30,57 @@ button{font-size:1rem;border:0;border-radius:10px;padding:12px 20px;background:v
 .hide{display:none}
 .foot{text-align:center;color:var(--muted);font-size:.8rem;margin-top:16px}
 .explanation{margin-top:14px;padding:10px;border-radius:10px;background:var(--bg);font-size:.9rem}
+  /* PIXEL PERFECT DESIGNER CREDIT */
+
+.designer-credit {
+  max-width: 500px;
+  margin: 50px auto;
+  padding: 35px 20px;
+  text-align: center;
+  background: #211b2c;
+  border: 1px solid #9b65d8;
+  border-radius: 18px;
+  box-shadow: 0 0 20px rgba(190, 120, 255, 0.12);
+}
+
+.designer-credit p {
+  color: #b9a5ce;
+  font-size: 11px;
+  letter-spacing: 3px;
+  margin-bottom: 15px;
+}
+
+.designer-credit a {
+  display: inline-block;
+  color: #c98cff;
+  font-size: 25px;
+  font-weight: bold;
+  text-decoration: none;
+  letter-spacing: 2px;
+  margin-bottom: 12px;
+}
+
+.designer-credit a:hover {
+  color: #ffffff;
+}
+
+.designer-credit h3 {
+  color: #ffffff;
+  font-size: 17px;
+  margin: 10px 0;
+}
+
+.designer-credit span {
+  color: #a99bb8;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .designer-credit {
+    margin: 35px 15px;
+    padding: 30px 15px;
+  }
+}
 </style>
 </head>
 <body>
@@ -232,10 +283,16 @@ function restart(){
 
 loadQuestions();
 </script>
-  <p style="text-align:center; padding:20px;">
-  Designed by
-  <a href="https://hashilhazz-commits.github.io/pixel-perfect-/">Pixel Perfect Website Design</a>
-  - Muhammed Hashil K
-</p>
+  <div class="designer-credit">
+  <p>DESIGNED & DEVELOPED BY</p>
+
+ <a href="https://hashilhazz-commits.github.io/pixel-perfect-/"
+   target="_blank" rel="noopener noreferrer">
+    PIXEL PERFECT
+  </a>
+
+  <h3>Muhammed Hashil K</h3>
+  <span>Creative Web Design & Development</span>
+</div>
 </body>
 </html>
