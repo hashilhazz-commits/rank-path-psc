@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Rank Path Admin</title>
+<style>
+:root{color-scheme:light;--bg:#fffde7;--card:#fff;--text:#1d1b20;--accent:#6a1b9a;--line:#d9d2e3}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#16121c;--card:#221c2b;--text:#f1ecf7;--accent:#c58bf2;--line:#3a3147}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:560px;padding:16px;background:var(--bg);color:var(--text);font-family:system-ui,"Noto Sans Malayalam",sans-serif;line-height:1.5}
+h2{color:var(--accent);text-align:center}
+#login,#qform,.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+input,textarea,select,button{font:inherit;width:100%;padding:10px;margin:5px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text)}
+button{background:var(--accent);color:var(--bg);font-weight:600;border:0}
+.q button{width:auto;margin-right:8px}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<h2>Rank Path Admin</h2>
+<p><a href="./" style="color:var(--accent)">Practice site കാണുക</a></p>
+<p id="msg" role="status"></p>
+
+<form id="login">
+  <input id="email" type="email" placeholder="Email" required>
+  <input id="pass" type="password" placeholder="Password" required>
+  <button>Login</button>
+</form>
+
+<div id="panel" hidden>
+  <form id="qform">
+    <input id="exam_year" type="number" placeholder="വർഷം" required>
+    <input id="subject" placeholder="വിഷയം" required>
+    <textarea id="question" rows="3" placeholder="ചോദ്യം" required></textarea>
+    <input id="option_a" placeholder="Option A" required>
+    <input id="option_b" placeholder="Option B" required>
+    <input id="option_c" placeholder="Option C" required>
+    <input id="option_d" placeholder="Option D" required>
+    <select id="correct_answer" required>
+      <option value="">ശരിയുത്തരം</option>
+      <option>A</option><option>B</option><option>C</option><option>D</option>
+    </select>
+    <textarea id="explanation" rows="2" placeholder="വിശദീകരണം (optional)"></textarea>
+    <button id="save">Save question</button>
+    <button type="button" id="cancel">Clear</button>
+  </form>
+  <button id="logout">Logout</button>
+  <h3>അവസാനം ചേർത്ത 50 ചോദ്യങ്ങൾ</h3>
+  <div id="list"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient(
+  "https://ngbixohrvwmxipjlkbba.supabase.co",
+  "sb_publishable_IOsCdiBKNaYggBQMCPwZww_vwU68HDX");
+const $ = id => document.getElementById(id);
+const say = t => $("msg").textContent = t;
+const fields = ["exam_year","subject","question","option_a","option_b","option_c","option_d","correct_answer","explanation"];
+let editId = null;
+
+$("login").onsubmit = async e => {
+  e.preventDefault();
+  const {error} = await db.auth.signInWithPassword({email:$("email").value, password:$("pass").value});
+  say(error ? "Login പറ്റിയില്ല: " + error.message : "");
+};
+$("logout").onclick = () => db.auth.signOut();
+
+db.auth.onAuthStateChange((_, session) => {
+  $("login").hidden = !!session;
+  $("panel").hidden = !session;
+  if (session) setTimeout(load);
+});
+
+function clearForm(){
+  const y = $("exam_year").value, s = $("subject").value;
+  $("qform").reset();
+  $("exam_year").value = y; $("subject").value = s;
+  editId = null;
+  $("save").textContent = "Save question";
+}
+$("cancel").onclick = clearForm;
+
+$("qform").onsubmit = async e => {
+  e.preventDefault();
+  const row = Object.fromEntries(fields.map(f => [f, $(f).value.trim()]));
+  $("save").disabled = true;
+  const t = db.from("questions");
+  const {data, error} = await (editId ? t.update(row).eq("id", editId) : t.insert(row)).select();
+  $("save").disabled = false;
+  if (error || !data.length) return say("Save ആയില്ല: " + (error ? error.message : "permission ഇല്ല"));
+  say("Save ആയി ✓");
+  clearForm();
+  load();
+};
+
+async function load(){
+  const {data, error} = await db.from("questions").select("*").order("id",{ascending:false}).limit(50);
+  if (error) return say(error.message);
+  $("list").replaceChildren(...data.map(q => {
+    const el = document.createElement("div"), p = document.createElement("p");
+    el.className = "q";
+    p.textContent = `${q.exam_year} | ${q.subject}: ${q.question} (${q.correct_answer})`;
+    const edit = document.createElement("button"), del = document.createElement("button");
+    edit.textContent = "Edit"; del.textContent = "Delete";
+    edit.onclick = () => {
+      fields.forEach(f => $(f).value = q[f] ?? "");
+      $("correct_answer").value = String(q.correct_answer).trim().toUpperCase();
+      editId = q.id;
+      $("save").textContent = "Update question";
+      scrollTo(0,0);
+    };
+    del.onclick = async () => {
+      if (del.textContent === "Delete") { del.textContent = "ഉറപ്പാണോ?"; return; }
+      const r = await db.from("questions").delete().eq("id", q.id).select();
+      if (r.error || !r.data.length) return say("Delete ആയില്ല: " + (r.error ? r.error.message : "permission ഇല്ല"));
+      load();
+    };
+    el.append(p, edit, del);
+    return el;
+  }));
+}
+</script>
+</body>
+</html>
